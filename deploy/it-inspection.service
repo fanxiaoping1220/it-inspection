@@ -1,0 +1,14 @@
+[Unit]
+Description=IT Inspection Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/it-inspection
+EnvironmentFile=/opt/it-inspection/config/env
+ExecStart=/opt/jdk-21/bin/java -Xms256m -Xmx512m -jar /opt/it-inspection/it-inspection-server-1.0.0-SNAPSHOT.jar
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

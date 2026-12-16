@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.com.mengniu.inspect.dao.InspectTaskDao">
+
+    <sql id="taskColumns">
+        t.id, t.site_code, t.site_name, t.factory_code, t.factory_name, t.task_no,
+        DATE_FORMAT(t.inspect_time, '%Y-%m-%d %H:%i:%s') AS inspect_time,
+        t.total_count, t.ok_count, t.warn_count, t.err_count,
+        t.push_status, t.push_error,
+        DATE_FORMAT(t.push_time, '%Y-%m-%d %H:%i:%s') AS push_time
+    </sql>
+
+    <sql id="taskWhere">
+        <where>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(t.inspect_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(t.inspect_time) &lt;= #{endDate}
+            </if>
+            <if test="factoryCode != null and factoryCode != ''">
+                AND t.factory_code = #{factoryCode}
+            </if>
+            <if test="result == 'err'">
+                AND t.err_count &gt; 0
+            </if>
+            <if test="result == 'warn'">
+                AND t.warn_count &gt; 0
+            </if>
+            <if test="result == 'ok'">
+                AND t.err_count = 0 AND t.warn_count = 0
+            </if>
+        </where>
+    </sql>
+
+    <select id="listFactories" resultType="cn.com.mengniu.inspect.dto.InspectFactoryDTO">
+        SELECT DISTINCT t.factory_code AS code, t.factory_name AS name
+        FROM it_inspect_task t
+        ORDER BY t.factory_code
+    </select>
+
+    <select id="pageTasks" resultType="cn.com.mengniu.inspect.vo.InspectTaskVO">
+        SELECT <include refid="taskColumns"/>
+        FROM it_inspect_task t
+        <include refid="taskWhere"/>
+        ORDER BY t.inspect_time DESC, t.id DESC
+    </select>
+
+    <select id="summary" resultType="cn.com.mengniu.inspect.dto.InspectSummaryCountDTO">
+        SELECT COUNT(*) AS task_count,
+               IFNULL(SUM(t.warn_count), 0) AS warn_total,
+               IFNULL(SUM(t.err_count), 0) AS err_total
+        FROM it_inspect_task t
+        <include refid="taskWhere"/>
+    </select>
+
+    <select id="latestTask" resultType="cn.com.mengniu.inspect.vo.InspectTaskVO">
+        SELECT <include refid="taskColumns"/>
+        FROM it_inspect_task t
+        <include refid="taskWhere"/>
+        ORDER BY t.inspect_time DESC, t.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectByTaskNo" resultType="cn.com.mengniu.inspect.vo.InspectTaskVO">
+        SELECT <include refid="taskColumns"/>
+        FROM it_inspect_task t
+        WHERE t.task_no = #{taskNo}
+    </select>
+
+    <select id="listTasksByNos" resultType="cn.com.mengniu.inspect.vo.InspectTaskVO">
+        SELECT <include refid="taskColumns"/>
+        FROM it_inspect_task t
+        WHERE t.task_no IN
+        <foreach collection="taskNos" item="no" open="(" separator="," close=")">
+            #{no}
+        </foreach>
+        ORDER BY t.inspect_time
+    </select>
+
+</mapper>

@@ -1,0 +1,16 @@
+server:
+  port: ${SERVER_PORT:18090}
+
+spring:
+  application:
+    name: it-inspection-server
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:dpp_sys}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:admin}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis-plus:
+  mapper-locations: classpath*:/mybatis-mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true

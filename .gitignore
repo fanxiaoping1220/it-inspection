@@ -1,0 +1,16 @@
+# build
+server/target/
+web/node_modules/
+web/dist/
+__pycache__/
+*.pyc
+.DS_Store
+# local configs
+config/*.yaml
+collector/config/config.*.yaml
+server/src/main/resources/static/
+
+deploy/env.dev
+deploy/env.prod
+
+.idea/

@@ -1,0 +1,8 @@
+config/config.yaml
+config/config.*.yaml
+!config/config.example.yaml
+logs/
+__pycache__/
+*.pyc
+wheelhouse/
+.venv/

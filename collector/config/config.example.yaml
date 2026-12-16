@@ -1,0 +1,147 @@
+# ============================================================
+# IT 系统自动巡检工具配置（示例）
+# 用法：复制为 config/config.yaml，按现场填写；不要把真实口令提交到仓库
+# 结构：基地(site) -> 子工厂(factories，1~N 个)
+# ============================================================
+
+site:
+  code: MAS          # 基地编码，进任务号，如 XJ-MAS-MAS01-...
+  name: 马鞍山       # 基地名称，页面/钉钉展示
+
+platform:
+  # 两厂平台库都要写：脚本双写，保证在任一平台都能看两厂
+  # 一厂平台库在 .164，二厂平台库在 .171（以现场为准）
+  dbs:
+    - name: 一厂平台
+      host: 10.0.x.164
+      port: 3306
+      database: dpp_sys
+      username: inspect_writer
+      password: "CHANGE_ME"
+      charset: utf8mb4
+    - name: 二厂平台
+      host: 10.0.x.171
+      port: 3306
+      database: dpp_sys
+      username: inspect_writer
+      password: "CHANGE_ME"
+      charset: utf8mb4
+  report_url: "http://10.0.x.165:8080/#/itInspect?taskNo={taskNo}"
+  # {taskNo}/{factoryCode}/{siteCode} 会被替换；没有就留空
+
+factories:
+  # ---------------- 一厂 ----------------
+  - code: MAS01
+    name: 一厂
+    source:                         # 一厂自己的环境库（只读）
+      redis:
+        host: 10.0.x.165
+        port: 6379
+        password: "CHANGE_ME"
+        db: 0
+
+    supervisor:                     # 容器内服务状态
+      type: docker_exec             # docker_exec | local | ssh
+      container: dpp
+      command: supervisorctl status
+      # check: ssh
+      # ssh: {host: 10.0.x.165, port: 22, username: root, password: "CHANGE_ME"}
+
+    hypervisor:                     # 虚拟机状态
+      type: vmware                  # vmware | hyperv | none
+      # command: "vmrun list"
+      # check: ssh
+      # ssh: {host: 10.0.x.165, port: 22, username: admin, password: "CHANGE_ME"}
+
+    thresholds:
+      server:
+        cpu:    {warn: 80, err: 90}
+        memory: {warn: 80, err: 90}
+        disk:   {warn: 85, err: 90}
+      stale_minutes: 300            # 设备停更预警（5 小时）
+      offline_minutes: 600          # 设备掉线（10 小时）
+
+    servers:
+      - name: APP-SRV-01
+        ip: 10.0.x.165
+        type: app
+        check: local                # 脚本跑在这台就 local；远程用 ssh
+      - name: STOR-SRV-01
+        ip: 10.0.x.164
+        type: storage
+        check: ssh
+        os: windows               # windows/linux；不填则自动判断
+        ssh: {host: 10.0.x.164, port: 22, username: administrator, password: "CHANGE_ME"}
+
+    vms:
+      - {name: NM-APP-01, host: APP-SRV-01}
+      - {name: NM-APP-02, host: APP-SRV-01}
+      - {name: NM-COLLECT-01, host: APP-SRV-01}
+      - {name: NM-BACKUP-01, host: APP-SRV-01}
+
+    services:
+      # 容器内 Java 服务：supervisor 名 + 端口/HTTP 探活
+      - {name: data-center-api,       server: APP-SRV-01, vm: NM-APP-01, use_supervisor: true, check: http, port: 7012}
+      - {name: data-center-agent,     server: APP-SRV-01, vm: NM-APP-01, use_supervisor: true, check: tcp,  port: 7011}
+      - {name: data-center-store,     server: APP-SRV-01, vm: NM-APP-01, use_supervisor: true}
+      - {name: data-center-plc,       server: APP-SRV-01, vm: NM-APP-01, use_supervisor: true}
+      - {name: data-center-dashboard, server: APP-SRV-01, vm: NM-APP-01, use_supervisor: true, check: http, port: 7015}
+      - {name: dpp-central,           server: APP-SRV-01, vm: NM-APP-01, use_supervisor: true, check: http, port: 8020, warn_ms: 3000}
+      - {name: dpp-uaa,               server: APP-SRV-01, vm: NM-APP-01, use_supervisor: true, check: http, port: 8090}
+      # 中间件/Web：只需要探活
+      - {name: MySQL,    server: STOR-SRV-01, check: tcp,  port: 3306}
+      - {name: Redis,    server: STOR-SRV-01, check: tcp,  port: 6379}
+      - {name: RabbitMQ, server: STOR-SRV-01, check: tcp,  port: 5672}
+      - {name: InfluxDB, server: STOR-SRV-01, check: http, port: 8086}
+      - {name: Nacos,    server: APP-SRV-01,  check: http, port: 8848}
+      - {name: Nginx,    server: APP-SRV-01,  check: http, port: 8080}
+
+    devices:
+      # tags 为空时按 code 前缀去 Redis 里找；现场点位名不同就填 tags
+      - {code: FILL-01,  name: 灌装机 1,   line: 灌装线 1, hash: "dc:LD_VALUE", tags: []}
+      - {code: FILL-02,  name: 灌装机 2,   line: 灌装线 2, hash: "dc:LD_VALUE", tags: []}
+      - {code: ALS.1,    name: 巴氏杀菌机, line: 预处理线, hash: "dc:LD_VALUE", tags: []}
+
+    dingtalk:
+      webhook: "https://oapi.dingtalk.com/robot/send?access_token=CHANGE_ME"
+      secret: ""
+
+  # ---------------- 二厂 ----------------
+  - code: MAS02
+    name: 二厂
+    source:
+      redis: {host: 10.0.x.170, port: 6379, password: "CHANGE_ME", db: 0}
+    supervisor:
+      type: docker_exec
+      container: dpp
+      command: supervisorctl status
+      check: ssh                    # 二厂在另一台机器，必须远程执行
+      ssh: {host: 10.0.x.170, port: 22, username: administrator, password: "CHANGE_ME"}
+    hypervisor:
+      type: vmware
+      check: ssh                    # 二厂在另一台机器，必须远程执行
+      ssh: {host: 10.0.x.170, port: 22, username: administrator, password: "CHANGE_ME"}
+    thresholds:
+      server:
+        cpu:    {warn: 80, err: 90}
+        memory: {warn: 80, err: 90}
+        disk:   {warn: 85, err: 90}
+      stale_minutes: 300
+      offline_minutes: 600
+    servers:
+      - {name: APP-SRV-02,  ip: 10.0.x.170, type: app,     check: ssh, os: windows, ssh: {host: 10.0.x.170, port: 22, username: administrator, password: "CHANGE_ME"}}
+      - {name: STOR-SRV-02, ip: 10.0.x.171, type: storage, check: ssh, os: windows, ssh: {host: 10.0.x.171, port: 22, username: administrator, password: "CHANGE_ME"}}
+    vms:
+      - {name: WEB2-VM-01, host: APP-SRV-02}
+      - {name: WEB2-VM-02, host: APP-SRV-02}
+      - {name: DB2-VM-01,  host: APP-SRV-02}
+    services:
+      - {name: dpp-central, server: APP-SRV-02, vm: WEB2-VM-01, use_supervisor: true, check: http, port: 8020}
+      - {name: MySQL,    server: STOR-SRV-02, check: tcp,  port: 3306}
+      - {name: Redis,    server: STOR-SRV-02, check: tcp,  port: 6379}
+    devices:
+      - {code: FILL2-A3, name: 灌装机 A3, line: 灌装线, hash: "dc:LD_VALUE", tags: []}
+      - {code: ALS2-01,  name: 巴氏杀菌机 1, line: 预处理线, hash: "dc:LD_VALUE", tags: []}
+    dingtalk:
+      webhook: "https://oapi.dingtalk.com/robot/send?access_token=CHANGE_ME"
+      secret: ""
