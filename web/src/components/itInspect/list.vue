@@ -88,22 +88,22 @@
       <el-table ref="taskTable" :data="tasks" row-key="taskNo" border size="small" v-loading="loading"
                 @selection-change="onSelectionChange" style="width: 100%">
         <el-table-column type="selection" :reserve-selection="true" width="45" align="center"></el-table-column>
-        <el-table-column prop="taskNo" label="巡检任务号" width="210"></el-table-column>
-        <el-table-column prop="inspectTime" label="巡检时间" width="160"></el-table-column>
-        <el-table-column prop="factoryName" label="子工厂" width="90" align="center"></el-table-column>
-        <el-table-column label="服务器" width="90" align="center">
+        <el-table-column prop="taskNo" label="巡检任务号" min-width="210"></el-table-column>
+        <el-table-column prop="inspectTime" label="巡检时间" min-width="160"></el-table-column>
+        <el-table-column prop="factoryName" label="子工厂" min-width="90" align="center"></el-table-column>
+        <el-table-column label="服务器" min-width="90" align="center">
           <template #default="s">{{ catCount(s.row, 'server') }}</template>
         </el-table-column>
-        <el-table-column label="虚拟机" width="80" align="center">
+        <el-table-column label="虚拟机" min-width="80" align="center">
           <template #default="s">{{ catCount(s.row, 'vm') }}</template>
         </el-table-column>
-        <el-table-column label="服务" width="80" align="center">
+        <el-table-column label="服务" min-width="80" align="center">
           <template #default="s">{{ catCount(s.row, 'service') }}</template>
         </el-table-column>
-        <el-table-column label="单机设备" width="100" align="center">
+        <el-table-column label="单机设备" min-width="100" align="center">
           <template #default="s">{{ catCount(s.row, 'device') }}</template>
         </el-table-column>
-        <el-table-column label="巡检结果" width="150" align="center">
+        <el-table-column label="巡检结果" min-width="140" align="center">
           <template #default="s"><span :class="resultClass(s.row)">{{ resultText(s.row) }}</span></template>
         </el-table-column>
         <el-table-column label="操作" width="100" align="center">

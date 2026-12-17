@@ -36,11 +36,13 @@ npm run build
 ```bash
 export JAVA_HOME=/opt/homebrew/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
 mvn -s ../mengniu-settings.xml -f server/pom.xml package -DskipTests
-# 开发/验证：连测试库 8.140.50.193（env.dev 里的 DB_PASSWORD 填好后）
+# 开发/验证：加载 application-dev.yml（测试库 8.140.50.193）
 bash deploy/start.sh deploy/env.dev
 
-# 生产：连马鞍山 dpp_sys（env.prod 改 DB_HOST/DB_PASSWORD 后）
+# 生产：加载 application-prod.yml（马鞍山 dpp_sys）
 bash deploy/start.sh deploy/env.prod
+
+# IDEA 直接运行：Run Configuration 的 Active profiles 填 dev / prod，或在 VM options 加 -Dspring.profiles.active=dev
 ```
 
 默认端口 `18090`，接口路径 `/api/inspect`；前端构建产物在 `web/dist`，执行 `deploy/build.sh` 会自动复制到 Spring Boot 的 `static/` 并打出 fat jar。

@@ -1,0 +1,7 @@
+# 生产环境：马鞍山一厂 dpp_sys；二厂部署时把默认 DB_HOST 改为 192.168.225.171（可用 DB_HOST 覆盖）
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:192.168.225.164}:${DB_PORT:3306}/${DB_NAME:dpp_sys}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:admin}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
