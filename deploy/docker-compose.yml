@@ -1,0 +1,21 @@
+version: "2.1"
+services:
+  it-inspection:
+    image: it-inspection:1.0.0
+    container_name: it-inspection
+    restart: always
+    ports:
+      - "18090:18090"
+    environment:
+      - TZ=Asia/Shanghai
+    env_file:
+      - ./config/env
+    volumes:
+      - ./app/it-inspection-server-1.0.0-SNAPSHOT.jar:/app/app.jar:ro
+    security_opt:
+      - seccomp:unconfined
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
