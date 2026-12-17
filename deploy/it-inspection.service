@@ -6,7 +6,7 @@ After=network.target
 Type=simple
 WorkingDirectory=/opt/it-inspection
 EnvironmentFile=/opt/it-inspection/config/env
-ExecStart=/opt/jdk-21/bin/java -Xms256m -Xmx512m -jar /opt/it-inspection/it-inspection-server-1.0.0-SNAPSHOT.jar
+ExecStart=/opt/jdk-21/bin/java -Xms256m -Xmx512m -jar /opt/it-inspection/app/it-inspection-server-1.0.0-SNAPSHOT.jar
 Restart=always
 RestartSec=5
 

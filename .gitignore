@@ -14,3 +14,5 @@ deploy/env.dev
 deploy/env.prod
 
 .idea/
+
+web/dist.zip
